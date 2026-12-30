@@ -123,6 +123,16 @@ function isPlannerData(value: unknown): value is PlannerData {
   );
 }
 
+/** True when a planner has no habits, logs, money, books, events or notes yet. */
+function isEmptyPlanner(d: PlannerData): boolean {
+  if (d.habits.length || d.transactions.length || d.books.length || d.events.length) return false;
+  if (Object.keys(d.notes).length) return false;
+  for (const byDay of Object.values(d.logs)) {
+    if (byDay && Object.keys(byDay).length) return false;
+  }
+  return true;
+}
+
 function authErrorMessage(err: unknown): string {
   const code = (err as { code?: string } | null)?.code ?? '';
   switch (code) {
@@ -379,6 +389,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         updatedBy: meta.deviceId,
       });
       if (sessionRef.current !== session || !userRef.current) return;
+      meta.ownerUid = user.uid;
+      saveSyncMeta(meta);
       lastRemoteTsRef.current = Math.max(lastRemoteTsRef.current, ts);
       setSyncStatus(navigator.onLine === false ? 'offline' : 'synced');
     } catch {
@@ -406,11 +418,16 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     }
   }, [scheduleUpload]);
 
+  /**
+   * Apply a new planner state. `track` marks it as a local edit worth syncing;
+   * the first-run welcome screen passes false so a fresh device never looks
+   * "newer" than an existing cloud copy it is about to sign in to.
+   */
   const apply = useCallback(
-    (next: PlannerData) => {
+    (next: PlannerData, track = true) => {
       dataRef.current = next;
       setData(next);
-      markLocalChange();
+      if (track) markLocalChange();
     },
     [markLocalChange],
   );
@@ -461,8 +478,11 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         const remoteTs = remote && typeof remote.updatedAt === 'number' ? remote.updatedAt : 0;
         lastRemoteTsRef.current = Math.max(lastRemoteTsRef.current, remoteTs);
         if (remote && isPlannerData(remote.data)) {
-          // Newer cloud copy wins; a device that has never been edited adopts the cloud.
-          if (remoteTs > meta.updatedAt || meta.updatedAt === 0) {
+          // Newer cloud copy wins. A device that is still untouched (fresh
+          // onboarding, never edited, or an empty meadow) adopts the cloud too,
+          // so signing in on a new phone never overwrites real history with a blank page.
+          const untouched = meta.updatedAt === 0 || isEmptyPlanner(dataRef.current);
+          if (remoteTs > meta.updatedAt || untouched) {
             adoptRemote(remote.data, remoteTs);
             setSyncStatus(navigator.onLine === false ? 'offline' : 'synced');
             return;
@@ -953,11 +973,12 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         const fresh = createBlank(name, prev.theme, prev.skyPreference);
         suppressUnlockRef.current = true;
         setTimer(null);
-        apply(fresh);
+        apply(fresh, false);
         setSelectedHabitId(null);
         pushToast(`Welcome, ${name}. Your meadow is ready when you are.`);
       } else {
-        apply({ ...prev, profile: { ...prev.profile, name, onboarded: true } });
+        // Untracked: choosing the sample day on first run is not a local edit.
+        apply({ ...prev, profile: { ...prev.profile, name, onboarded: true } }, false);
         pushToast(`Welcome, ${name}. Have a look around.`);
       }
     },
