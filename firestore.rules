@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Each person's planner lives in one private document under their own uid.
+    // Only the signed-in owner may read or write it, and the document may only
+    // ever hold the planner payload plus sync metadata.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'updatedBy'])
+        && request.resource.data.data is map
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedBy is string;
+      allow delete: if false;
+    }
+
+    // Nothing else lives under a user document.
+    match /users/{uid}/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

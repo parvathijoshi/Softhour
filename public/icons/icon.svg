@@ -1,0 +1,56 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="30%" r="85%">
+      <stop offset="0" stop-color="#7b5aa2"/>
+      <stop offset="0.45" stop-color="#45305f"/>
+      <stop offset="1" stop-color="#1c1229"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f8cda8" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#f2a273" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#f2a273" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbd6b4"/>
+      <stop offset="1" stop-color="#eea077"/>
+    </linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="448" x2="0" y2="768">
+      <stop offset="0" stop-color="#a9dcc0"/>
+      <stop offset="1" stop-color="#7fc09a"/>
+    </linearGradient>
+    <linearGradient id="hill-back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33234a"/>
+      <stop offset="1" stop-color="#251836"/>
+    </linearGradient>
+    <linearGradient id="hill-front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#241736"/>
+      <stop offset="1" stop-color="#170f23"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+
+  <!-- quiet stars -->
+  <circle cx="196" cy="212" r="6" fill="#f4ead9" opacity="0.5"/>
+  <circle cx="822" cy="168" r="5" fill="#f4ead9" opacity="0.42"/>
+  <circle cx="742" cy="286" r="3.5" fill="#f4ead9" opacity="0.34"/>
+  <circle cx="262" cy="356" r="3.5" fill="#f4ead9" opacity="0.3"/>
+  <circle cx="148" cy="470" r="3" fill="#f4ead9" opacity="0.22"/>
+
+  <!-- dusk meadow -->
+  <path d="M0 782 C 190 706 360 730 512 772 C 672 816 838 752 1024 700 L1024 1024 L0 1024 Z" fill="url(#hill-back)"/>
+  <path d="M0 872 C 220 812 410 842 560 878 C 730 918 880 868 1024 832 L1024 1024 L0 1024 Z" fill="url(#hill-front)"/>
+
+  <!-- the plant -->
+  <circle cx="512" cy="352" r="300" fill="url(#glow)"/>
+  <path d="M512 768 C 492 654 530 566 512 448" fill="none" stroke="url(#stem)" stroke-width="30" stroke-linecap="round"/>
+  <path d="M512 612 C 420 612 372 550 352 462 C 456 462 500 520 512 612 Z" fill="#7fc09a"/>
+  <path d="M512 560 C 604 560 652 498 672 410 C 568 410 524 468 512 560 Z" fill="#a9dcc0"/>
+  <circle cx="512" cy="348" r="72" fill="url(#petal)"/>
+  <circle cx="400" cy="374" r="64" fill="url(#petal)"/>
+  <circle cx="624" cy="374" r="64" fill="url(#petal)"/>
+  <circle cx="442" cy="268" r="64" fill="url(#petal)"/>
+  <circle cx="582" cy="268" r="64" fill="url(#petal)"/>
+  <circle cx="512" cy="340" r="46" fill="#ffe0a8"/>
+  <circle cx="496" cy="324" r="14" fill="#fff3d6" opacity="0.85"/>
+</svg>
