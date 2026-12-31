@@ -11,7 +11,9 @@ import { usePlanner } from '../state/planner';
 import { addDays, dateKey, formatTime, parseKey, relativeDayLabel } from '../lib/date';
 import { EVENT_STYLES, MOODS, TILE_PALETTES } from '../lib/theme';
 import { MOOD_ICONS } from '../lib/icons';
-import { money, money0, moneyAuto } from '../lib/money';
+import { makeMoney } from '../lib/money';
+import { buildMoneyfloBudget } from '../lib/moneyflo';
+import { useMoneyflo } from '../state/moneyflo';
 import { BookCover } from './BookCover';
 
 interface MiniCardProps {
@@ -114,11 +116,35 @@ export function ReadingMini() {
 
 export function BudgetMini() {
   const { data, today, setView } = usePlanner();
+  const mf = useMoneyflo();
   const mk = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-  const spent = data.transactions
-    .filter((t) => t.type === 'expense' && t.date.startsWith(mk))
-    .reduce((sum, t) => sum + t.amount, 0);
-  const budget = data.categories.reduce((sum, c) => sum + c.limit, 0);
+
+  // The same live MoneyFlo mirror the Budget view uses, for this month.
+  const mfMonth = useMemo(() => {
+    if (mf.status !== 'ready' || !mf.household || !mf.user) return null;
+    return buildMoneyfloBudget({
+      household: mf.household,
+      members: mf.members,
+      categories: mf.categories,
+      budgets: mf.budgets,
+      transactions: mf.transactions,
+      scope: mf.scope,
+      myUid: mf.user.uid,
+      month: mk,
+    });
+  }, [mf.status, mf.household, mf.members, mf.categories, mf.budgets, mf.transactions, mf.scope, mf.user, mk]);
+
+  const currency = mfMonth ? mfMonth.currency : 'USD';
+  const { money, money0, moneyAuto } = useMemo(() => makeMoney(currency), [currency]);
+
+  const spent = mfMonth
+    ? mfMonth.spent
+    : data.transactions
+        .filter((t) => t.type === 'expense' && t.date.startsWith(mk))
+        .reduce((sum, t) => sum + t.amount, 0);
+  const budget = mfMonth
+    ? mfMonth.totalBudget
+    : data.categories.reduce((sum, c) => sum + c.limit, 0);
   const remaining = budget - spent;
   const pct = budget > 0 ? Math.max(0, Math.min(1, spent / budget)) : 0;
 
@@ -132,6 +158,7 @@ export function BudgetMini() {
         </div>
         <p className="mini-budget-caption">
           {money(spent)} spent of {money0(budget)}
+          {mfMonth ? ' · MoneyFlo' : ''}
         </p>
       </div>
     </MiniCard>

@@ -66,6 +66,7 @@ firebase deploy --only hosting,firestore:rules
 - Month switcher, KPI stat tiles (left in budget, spent, income, safe to spend per day) and **Where it goes** — spent against each category's limit.
 - Bars are single-hue meters that shift to the reserved warning/critical colours as a category nears or passes its limit, always paired with an icon and a written label ("Near limit — $63.00 left", "Over budget by $13.00"). Hover or keyboard-focus a bar for an exact readout.
 - **Edit limits** changes category budgets inline; recent activity lists every entry for the month, hover to delete. Add income or expenses from the **Add transaction** dialog.
+- **Connect MoneyFlo.** Tap **Connect MoneyFlo** and sign in with your MoneyFlo email and password to mirror your real household budget here — live and read-only: categories with their monthly limits and spending (in the household's base currency), income, safe-to-spend and recent activity, with the same **Me / Partner / Household** scope switch as MoneyFlo. While connected, editing limits and adding or deleting entries are hidden (those happen in MoneyFlo), and the Today **This month** card shows the same MoneyFlo numbers. **Disconnect** signs out of MoneyFlo on this browser whenever you like.
 
 ### Reading list
 - **Reading now** cards with hand-styled covers, progress and "+10 pages" / "Finish" actions; **Up next** shelf with "Start reading"; **Finished** shelf. Add your own books.
@@ -86,6 +87,7 @@ firebase deploy --only hosting,firestore:rules
 
 - **Sample data** is generated relative to the day you first open the app (a six-day streak, three habits in bloom today, Drink water at 5 of 8, a populated month of budget entries, six books, a dozen calendar events). Restoring the sample day regenerates it around today.
 - **Cloud sync** is local-first: every change stamps the device clock and is written to `users/{uid}` in Firestore after a short pause. On sign-in, the cloud copy is adopted when it is newer, or when this device is still untouched (fresh welcome choice, no edits, or an empty meadow) — so signing in on a new phone never overwrites real history; otherwise the device's planner is uploaded. A live listener follows changes from other devices. Cloud documents are readable and writable only by their owner (`firestore.rules`). While offline, changes queue in Firestore's persistent cache and upload when the connection returns.
+- **MoneyFlo connection** — Softhour opens a second, read-only Firebase connection to the `moneyflo-household` project (see `src/firebase.ts`) using the person's own MoneyFlo sign-in. It follows `users/{uid}` → `households/{householdID}` and listens to `categories`, `budgets`, `transactions` and `members`; MoneyFlo's own security rules decide what is visible. Budget maths mirror MoneyFlo's (`personalBudgetProgress` / `householdBudgetProgress`): limits are per owner, category and month; spending counts expenses for the same owner and month in the household's base currency. Nothing is copied into Softhour's cloud — if you disconnect, only the local Firestore cache on that device is left. Amounts are shown in the household's base currency (CAD / EUR / INR).
 - **Home-screen app** — `public/manifest.webmanifest` (standalone, plum theme colours, 192/512/maskable icons), `apple-touch-icon`, `apple-mobile-web-app-*` meta tags, safe-area padding for the notch and home indicator, and a service worker (`public/sw.js`) that serves the app shell offline. Google Fonts need a connection; offline the app falls back to system serif/sans.
 - **Toast messages** confirm completions, garden unlocks and level-ups ("Stretch is in bloom.", "Your garden reached “Full bloom”.").
 - **Motion** is gentle and respects `prefers-reduced-motion`.
@@ -111,10 +113,12 @@ src/
   state/
     planner.tsx              context store: persistence, habits, timers, garden, budget, books, calendar, notes,
                              onboarding, auth + Firestore sync
+    moneyflo.tsx             read-only MoneyFlo connection: sign-in, household listeners, scope
     seed.ts                  sample day (relative to today) and the clean "start fresh" planner
   lib/
     date.ts                  date keys, formatting, sky mood + greeting
     garden.ts                progress, streaks, levels, milestones
+    moneyflo.ts              MoneyFlo document normalisers and budget math for the mirror
     theme.ts                 tile, sky, book-cover and event palettes
     icons.ts                 icon maps
     money.ts                 currency formatting
@@ -124,7 +128,7 @@ src/
     Glass.tsx                measuring glass for water
     BookCover.tsx            generated book covers
     Hero.tsx, TopBar.tsx, HabitsPanel.tsx, HabitDetail.tsx, MiniCards.tsx
-    Modal.tsx, SettingsModal.tsx, WelcomeModal.tsx, InstallHint.tsx
+    Modal.tsx, SettingsModal.tsx, WelcomeModal.tsx, InstallHint.tsx, MoneyfloStrip.tsx
   views/
     TodayView.tsx, GardenView.tsx, BudgetView.tsx, ReadingView.tsx, CalendarView.tsx
   styles/

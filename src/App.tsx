@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { PlannerProvider, usePlanner } from './state/planner';
+import { MoneyfloProvider } from './state/moneyflo';
 import { TopBar } from './components/TopBar';
 import { SettingsModal } from './components/SettingsModal';
 import { WelcomeModal } from './components/WelcomeModal';
@@ -66,7 +67,9 @@ function Shell() {
 export default function App() {
   return (
     <PlannerProvider>
-      <Shell />
+      <MoneyfloProvider>
+        <Shell />
+      </MoneyfloProvider>
     </PlannerProvider>
   );
 }

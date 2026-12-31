@@ -1,19 +1,23 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   Banknote,
   Check,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  ExternalLink,
   Pencil,
   Plus,
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
 import { usePlanner, type NewTransactionInput } from '../state/planner';
+import { useMoneyflo } from '../state/moneyflo';
 import type { BudgetCategory } from '../types';
 import { CATEGORY_ICONS } from '../lib/icons';
-import { money, money0, moneyAuto } from '../lib/money';
+import { makeMoney } from '../lib/money';
+import { buildMoneyfloBudget } from '../lib/moneyflo';
+import { MONEYFLO_URL, MoneyfloStrip } from '../components/MoneyfloStrip';
 import {
   dateKey,
   daysInMonth,
@@ -155,20 +159,45 @@ function AddTransactionModal({ categories, defaultDate, onAdd, onClose }: AddTra
   );
 }
 
+type BudgetRow = BudgetCategory & { emoji?: string | null };
+
 export function BudgetView() {
   const { data, today, addTransaction, removeTransaction, setCategoryLimit } = usePlanner();
+  const mf = useMoneyflo();
   const [month, setMonth] = useState(() => ({ y: today.getFullYear(), m: today.getMonth() }));
   const [addOpen, setAddOpen] = useState(false);
   const [editLimits, setEditLimits] = useState(false);
 
   const mk = `${month.y}-${pad2(month.m + 1)}`;
-  const monthTx = data.transactions.filter((t) => t.date.startsWith(mk));
+
+  // When MoneyFlo is connected, the view mirrors the household's live budget
+  // for the chosen scope and month instead of the planner's local sample data.
+  const mfReady = mf.status === 'ready' && mf.household !== null && mf.user !== null;
+  const mfMonth = useMemo(() => {
+    if (!mfReady || !mf.household || !mf.user) return null;
+    return buildMoneyfloBudget({
+      household: mf.household,
+      members: mf.members,
+      categories: mf.categories,
+      budgets: mf.budgets,
+      transactions: mf.transactions,
+      scope: mf.scope,
+      myUid: mf.user.uid,
+      month: mk,
+    });
+  }, [mfReady, mf.household, mf.members, mf.categories, mf.budgets, mf.transactions, mf.scope, mf.user, mk]);
+
+  const currency = mfMonth ? mfMonth.currency : 'USD';
+  const { money, money0, moneyAuto } = useMemo(() => makeMoney(currency), [currency]);
+
+  const categories: BudgetRow[] = mfMonth ? mfMonth.categories : data.categories;
+  const monthTx = mfMonth ? mfMonth.transactions : data.transactions.filter((t) => t.date.startsWith(mk));
   const expenses = monthTx.filter((t) => t.type === 'expense');
   const incomes = monthTx.filter((t) => t.type === 'income');
 
   const spent = expenses.reduce((sum, t) => sum + t.amount, 0);
   const income = incomes.reduce((sum, t) => sum + t.amount, 0);
-  const totalBudget = data.categories.reduce((sum, c) => sum + c.limit, 0);
+  const totalBudget = categories.reduce((sum, c) => sum + c.limit, 0);
   const remaining = totalBudget - spent;
 
   const isCurrentMonth = month.y === today.getFullYear() && month.m === today.getMonth();
@@ -234,11 +263,15 @@ export function BudgetView() {
               This month
             </button>
           )}
-          <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}>
-            <Plus size={16} aria-hidden="true" /> Add transaction
-          </button>
+          {!mfMonth && (
+            <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}>
+              <Plus size={16} aria-hidden="true" /> Add transaction
+            </button>
+          )}
         </div>
       </header>
+
+      <MoneyfloStrip />
 
       <section className="kpi-row" aria-label="Month summary">
         <div className="card kpi kpi-hero">
@@ -292,28 +325,46 @@ export function BudgetView() {
           <header className="card-head">
             <div>
               <h2 className="card-title display">Where it goes</h2>
-              <p className="card-sub">Spent against each category&rsquo;s limit</p>
+              <p className="card-sub">
+                {mfMonth
+                  ? `Live from MoneyFlo — ${mfMonth.scopeLabel === 'Household' ? 'the household' : mfMonth.scopeLabel} · ${currency}`
+                  : 'Spent against each category’s limit'}
+              </p>
             </div>
-            <button
-              type="button"
-              className={`btn btn-ghost btn-sm ${editLimits ? 'is-on' : ''}`}
-              onClick={() => setEditLimits((v) => !v)}
-              aria-pressed={editLimits}
-            >
-              {editLimits ? (
-                <>
-                  <Check size={14} aria-hidden="true" /> Done
-                </>
-              ) : (
-                <>
-                  <Pencil size={13} aria-hidden="true" /> Edit limits
-                </>
-              )}
-            </button>
+            {!mfMonth && (
+              <button
+                type="button"
+                className={`btn btn-ghost btn-sm ${editLimits ? 'is-on' : ''}`}
+                onClick={() => setEditLimits((v) => !v)}
+                aria-pressed={editLimits}
+              >
+                {editLimits ? (
+                  <>
+                    <Check size={14} aria-hidden="true" /> Done
+                  </>
+                ) : (
+                  <>
+                    <Pencil size={13} aria-hidden="true" /> Edit limits
+                  </>
+                )}
+              </button>
+            )}
           </header>
 
+          {mfMonth && categories.length === 0 ? (
+            <div className="empty">
+              <p className="empty-title display">Nothing budgeted yet in MoneyFlo.</p>
+              <p className="empty-text">
+                Set a monthly budget or add an expense in MoneyFlo for {monthName} and it will
+                show up here right away.
+              </p>
+              <a className="btn btn-primary btn-sm" href={MONEYFLO_URL} target="_blank" rel="noreferrer">
+                Open MoneyFlo <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            </div>
+          ) : (
           <ul className="meter-list">
-            {data.categories.map((cat) => {
+            {categories.map((cat) => {
               const catSpent = spentByCat[cat.id] ?? 0;
               const limit = cat.limit;
               const ratio = limit > 0 ? catSpent / limit : catSpent > 0 ? 1.2 : 0;
@@ -332,7 +383,7 @@ export function BudgetView() {
                   <div className="meter-row-top">
                     <span className="cat-name">
                       <span className="cat-icon" aria-hidden="true">
-                        <CatIcon size={15} strokeWidth={1.9} />
+                        {mfMonth && cat.emoji ? <span className="cat-emoji">{cat.emoji}</span> : <CatIcon size={15} strokeWidth={1.9} />}
                       </span>
                       {cat.name}
                     </span>
@@ -388,6 +439,7 @@ export function BudgetView() {
               );
             })}
           </ul>
+          )}
         </section>
 
         <section className="card budget-activity" aria-label="Recent activity">
@@ -401,18 +453,30 @@ export function BudgetView() {
           </header>
 
           {txSorted.length === 0 ? (
-            <div className="empty empty-sm">
-              <p className="empty-title display">A quiet month so far.</p>
-              <p className="empty-text">Add an expense or some income to begin.</p>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
-                <Plus size={14} aria-hidden="true" /> Add transaction
-              </button>
-            </div>
+            mfMonth ? (
+              <div className="empty empty-sm">
+                <p className="empty-title display">A quiet month in MoneyFlo.</p>
+                <p className="empty-text">
+                  Expenses and income you record in MoneyFlo for {monthName} will appear here.
+                </p>
+                <a className="btn btn-primary btn-sm" href={MONEYFLO_URL} target="_blank" rel="noreferrer">
+                  Open MoneyFlo <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </div>
+            ) : (
+              <div className="empty empty-sm">
+                <p className="empty-title display">A quiet month so far.</p>
+                <p className="empty-text">Add an expense or some income to begin.</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
+                  <Plus size={14} aria-hidden="true" /> Add transaction
+                </button>
+              </div>
+            )
           ) : (
             <ul className="tx-list">
               {txSorted.map((t) => {
                 const isIncome = t.type === 'income';
-                const cat = isIncome ? null : data.categories.find((c) => c.id === t.categoryId);
+                const cat = isIncome ? null : categories.find((c) => c.id === t.categoryId);
                 const TxIcon = isIncome ? Banknote : CATEGORY_ICONS[cat?.icon ?? 'home'];
                 const meta = isIncome ? 'Income' : (cat?.name ?? 'Other');
                 return (
@@ -430,15 +494,17 @@ export function BudgetView() {
                       {isIncome ? '+' : '−'}
                       {money(t.amount)}
                     </span>
-                    <button
-                      type="button"
-                      className="tx-del"
-                      onClick={() => removeTransaction(t.id)}
-                      aria-label={`Delete ${t.description}`}
-                      title="Delete entry"
-                    >
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
+                    {!mfMonth && (
+                      <button
+                        type="button"
+                        className="tx-del"
+                        onClick={() => removeTransaction(t.id)}
+                        aria-label={`Delete ${t.description}`}
+                        title="Delete entry"
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    )}
                   </li>
                 );
               })}

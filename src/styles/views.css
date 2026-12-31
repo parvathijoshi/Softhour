@@ -1447,3 +1447,120 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- MoneyFlo connection (Budget) ---------- */
+
+.mf-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  flex-wrap: wrap;
+}
+
+.mf-strip.is-connected {
+  border-color: color-mix(in srgb, var(--sage) 40%, var(--line));
+}
+
+.mf-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mf-strip.is-connected .mf-badge {
+  background: color-mix(in srgb, var(--sage) 18%, transparent);
+  color: var(--sage);
+}
+
+.mf-strip-text {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mf-strip-text strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mf-strip-text p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.mf-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.mf-scope-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.mf-scope-btn:hover {
+  color: var(--text);
+}
+
+.mf-scope-btn.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.mf-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.cat-emoji {
+  font-size: 15px;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .mf-strip {
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .mf-strip-text {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .mf-scope {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mf-scope-btn {
+    flex: 1;
+  }
+
+  .mf-strip-actions {
+    order: 4;
+    width: 100%;
+  }
+}

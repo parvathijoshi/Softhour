@@ -27,3 +27,23 @@ export const db = initializeFirestore(firebaseApp, {
     tabManager: persistentMultipleTabManager(),
   }),
 });
+
+// MoneyFlo lives in its own Firebase project. Softhour opens a separate,
+// read-only connection to it with the person's own MoneyFlo sign-in.
+const moneyfloConfig = {
+  apiKey: 'AIzaSyBNxusJ60bAyL0rXvx-AotjJEe6wXjR_7U',
+  authDomain: 'moneyflo-household.firebaseapp.com',
+  projectId: 'moneyflo-household',
+  storageBucket: 'moneyflo-household.firebasestorage.app',
+  messagingSenderId: '64902113893',
+  appId: '1:64902113893:web:aea6503a73040a6ab6348c',
+};
+
+export const moneyfloApp = initializeApp(moneyfloConfig, 'moneyflo');
+export const moneyfloAuth = getAuth(moneyfloApp);
+void setPersistence(moneyfloAuth, browserLocalPersistence).catch(() => undefined);
+export const moneyfloDb = initializeFirestore(moneyfloApp, {
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager(),
+  }),
+});
