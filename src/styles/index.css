@@ -1238,6 +1238,17 @@ select.input {
   line-height: 1.5;
 }
 
+.welcome-signin-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.welcome-signin-actions .btn-primary {
+  flex: 1;
+  justify-content: center;
+}
+
 @media (max-width: 560px) {
   .welcome-modal {
     padding: 24px 20px 22px;
